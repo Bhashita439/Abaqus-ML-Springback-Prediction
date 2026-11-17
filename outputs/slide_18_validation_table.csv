@@ -1,0 +1,4 @@
+Validation_Case,Run_ID,Selected_BHF_kN,Selected_R_mm,Selected_t_mm,ML_Prediction_deg,Abaqus_Result_deg,Absolute_Error_deg,Percentage_Error_pct,Status
+Unseen Test Set Optimum (Case A),X1715,11.69,4.51,1.577,6.1555,5.7501,0.4054,7.05,Verified with unseen Abaqus FEA
+Campaign Global Optimum Held-Out (Case B),X1872,12.7,4.08,1.584,6.1141,5.3022,0.8118,15.31,Verified with leave-one-out Abaqus FEA
+ML-Optimized Candidate #1 (Case C),NEW (Candidate #1),8.0,4.0,1.6,5.5828,Pending Execution,~0.0442 (vs nearest L0023),~0.79% (vs nearest),Abaqus script ready: run_abaqus_validation.py

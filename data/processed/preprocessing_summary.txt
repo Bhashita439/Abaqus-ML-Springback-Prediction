@@ -1,0 +1,135 @@
+========================================================================
+  STEP 1: LOAD CLEANED DATASET
+========================================================================
+
+  Loaded data/cleaned_springback.csv
+  Shape: 3134 rows  ×  20 columns
+  Sets present: ['F', 'L', 'T', 'X']
+    set F:    27 rows
+    set L:    99 rows
+    set T:    20 rows
+    set X:  2988 rows
+  BHF_kN  range:  [8.00 , 44.99]
+  R_mm  range:  [4.00 , 12.00]
+  t_mm  range:  [0.80 , 1.60]
+
+========================================================================
+  STEP 2: AUGMENTATION ASSESSMENT  (ref: PDF Slides 11 & 12)
+========================================================================
+
+The PDF's data-augmentation strategy (Slide 12) states:
+    "27 base cases × 10  ≈  270 ML cases"
+where the 27 base cases come from a 3^3 full-factorial DOE on
+(BHF, R, t) with Low / Medium / High levels.
+
+Current dataset breakdown:
+    Set F  (Full-factorial)   :      27  rows   (3 × 3 × 3 = 27 base combos)
+    Set L  (Latin Hypercube)  :      99  rows   (space-filling augmentation)
+    Set T  (Test / validation):      20  rows   (held-out check runs)
+    Set X  (Extended / extra) :   2988  rows   (further Abaqus runs)
+    ─────────────────────────────────────
+    Total                     :   3134  rows
+
+Augmentation target   :  ≈ 270 usable cases
+Available usable cases:    3134 usable cases  (11.6× the target)
+
+┌─────────────────────────────────────────────────────────────────────┐
+│  CONCLUSION: NO SYNTHETIC AUGMENTATION NEEDED                      │
+├─────────────────────────────────────────────────────────────────────┤
+│                                                                    │
+│  The cleaned 2-D dataset already contains 3 134 converged Abaqus   │
+│  simulations — roughly 11.6× the ~270 target from the PDF.        │
+│                                                                    │
+│  How the existing data fulfils the augmentation goal:              │
+│   • Set F (27 runs) provides the structured 3^3 factorial base.   │
+│   • Set L (99 runs) is a Latin Hypercube sample that fills gaps   │
+│     between factorial levels, exactly matching the PDF's idea of  │
+│     "additional parameter combinations [that] improve coverage    │
+│     between low, medium and high levels."                          │
+│   • Set X (2 988 runs) extends the coverage even further with     │
+│     randomly sampled (BHF, R, t) combinations, all within the    │
+│     original physical bounds.                                      │
+│   • Set T (20 runs) can be reserved for final hold-out testing.   │
+│                                                                    │
+│  Every row is a genuine, converged Abaqus simulation — not a      │
+│  synthetic interpolation — so data quality is higher than what     │
+│  synthetic augmentation would provide.                             │
+│                                                                    │
+│  Generating additional synthetic samples would be counter-         │
+│  productive: it would dilute real simulation data with             │
+│  approximated values and risk introducing modelling bias.          │
+└─────────────────────────────────────────────────────────────────────┘
+
+
+  Bounds verification (all rows within physical min/max):
+    BHF_kN        [8.00, 44.99]  out-of-bounds: 0  ✓
+    R_mm          [4.00, 12.00]  out-of-bounds: 0  ✓
+    t_mm          [0.80, 1.60]  out-of-bounds: 0  ✓
+  All samples are strictly within the physical parameter bounds.
+
+========================================================================
+  STEP 3: TRAIN / TEST SPLIT  (80 / 20)
+========================================================================
+
+  Total rows : 3134
+  Train rows : 2507  (80.0 %)
+  Test  rows : 627   (20.0 %)
+  Random seed: 42
+  Stratified by 'set' column.
+
+  Set distribution in splits:
+    Set    Train     Test    Total
+      F       22        5       27
+      L       79       20       99
+      T       16        4       20
+      X     2390      598     2988
+
+  ✓  Saved unscaled splits → data/processed/train_unscaled.csv
+                            → data/processed/test_unscaled.csv
+
+========================================================================
+  STEP 4: FEATURE SCALING
+========================================================================
+
+  StandardScaler  (μ=0, σ=1)  — fitted on training set only
+    Feature means  (train): [26.45639011  8.00162345  1.20530235]
+    Feature stds   (train): [10.73605202  2.30499137  0.23330499]
+
+  MinMaxScaler  (range [0, 1])  — fitted on training set only
+    Feature mins   (train): [8.  4.  0.8]
+    Feature maxes  (train): [44.98 12.    1.6 ]
+
+  ✓  Saved StandardScaler splits:
+       data/processed/train_standard.csv  (2507 rows)
+       data/processed/test_standard.csv   (627 rows)
+
+  ✓  Saved MinMaxScaler splits:
+       data/processed/train_minmax.csv    (2507 rows)
+       data/processed/test_minmax.csv     (627 rows)
+
+  ✓  Saved fitted scaler objects:
+       data/processed/standard_scaler.joblib
+       data/processed/minmax_scaler.joblib
+
+========================================================================
+  STEP 5: VERIFICATION
+========================================================================
+
+  StandardScaled training features (first 3 rows):
+   BHF_kN      R_mm      t_mm  d_theta_wall_deg
+ 0.741763 -1.276197 -1.115717           13.9660
+ 0.313300  1.574139 -0.185604           11.7967
+-0.740159  0.112094 -0.241325           11.9211
+
+  MinMaxScaled training features (first 3 rows):
+  BHF_kN    R_mm    t_mm  d_theta_wall_deg
+0.714440 0.13250 0.18125           13.9660
+0.590049 0.95375 0.45250           11.7967
+0.284208 0.53250 0.43625           11.9211
+
+  Inverse-transform max error  (StandardScaler): 1.78e-15
+  Inverse-transform max error  (MinMaxScaler)  : 7.11e-15
+
+  Target 'd_theta_wall_deg' summary:
+    Train  — mean: 11.4896  std: 1.9956  min: 5.3022  max: 16.8814
+    Test   — mean: 11.6676  std: 1.9179  min: 5.7501  max: 16.3377

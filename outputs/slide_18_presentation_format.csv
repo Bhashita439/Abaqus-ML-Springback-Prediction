@@ -1,0 +1,9 @@
+Item,Value
+Selected BHF,11.69 kN
+Selected R,4.51 mm
+Selected t,1.577 mm
+ML prediction,6.1555 deg
+Abaqus result,5.7501 deg
+Absolute error,0.4054 deg
+Percentage error,7.05 %
+Validation Source,Unseen Test Split (Run X1715)

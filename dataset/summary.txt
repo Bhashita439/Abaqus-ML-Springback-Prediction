@@ -1,0 +1,15 @@
+2D: 3134 successful, 13 failed
+   set F: 27
+   set L: 99
+   set T: 20
+   set X: 2988
+   d_theta_wall_deg: min 5.302  mean 11.525  max 16.881
+   solved at attempt: {0: 2977, 1: 88, 3: 69}
+   runs with stabilisation warning: 105
+3D: 137 successful, 10 failed
+   set F: 26
+   set L: 93
+   set T: 18
+   d_theta_wall_deg: min -8.110  mean 0.368  max 0.915
+   solved at attempt: {1: 52, 0: 67, 3: 7, 2: 11}
+   runs with stabilisation warning: 18

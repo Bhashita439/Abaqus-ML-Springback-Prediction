@@ -1,0 +1,97 @@
+========================================================================
+  STEP 1 : LOAD DATA
+========================================================================
+  Train : 2507 samples
+  Test  : 627 samples
+
+========================================================================
+  STEP 2 : RANDOM FOREST REGRESSOR  (with GridSearchCV)
+========================================================================
+
+  Parameter grid (36 combos):
+    n_estimators: [100, 200, 300]
+    max_depth: [None, 15, 25]
+    min_samples_split: [2, 5]
+    max_features: ['sqrt', 1.0]
+
+  Running 5-fold GridSearchCV …
+
+  Best parameters:
+    max_depth: None
+    max_features: 1.0
+    min_samples_split: 2
+    n_estimators: 200
+  Best CV MAE: 0.1246 deg
+
+  ── RF Test-set metrics ──
+    MAE  = 0.1108 deg
+    RMSE = 0.1621 deg
+    R²   = 0.9929
+
+  Feature importances:
+    t_mm        0.8818  ████████████████████████████████████████████
+    R_mm        0.0626  ███
+    BHF_kN      0.0556  ██
+
+  ✓ Saved RF model → outputs/rf_model.joblib
+
+========================================================================
+  STEP 3 : LSTM-BASED REGRESSION MODEL
+========================================================================
+
+  Sequence length : 5
+  Train sequences : 2503  (shape (2503, 5, 3))
+  Test  sequences : 623   (shape (623, 5, 3))
+Model: "LSTM_Springback"
+┌─────────────────────────────────┬────────────────────────┬───────────────┐
+│ Layer (type)                    │ Output Shape           │       Param # │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ lstm (LSTM)                     │ (None, 5, 64)          │        17,408 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ lstm_1 (LSTM)                   │ (None, 32)             │        12,416 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dense (Dense)                   │ (None, 32)             │         1,056 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dropout (Dropout)               │ (None, 32)             │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dense_1 (Dense)                 │ (None, 16)             │           528 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dense_2 (Dense)                 │ (None, 1)              │            17 │
+└─────────────────────────────────┴────────────────────────┴───────────────┘
+ Total params: 31,425 (122.75 KB)
+ Trainable params: 31,425 (122.75 KB)
+ Non-trainable params: 0 (0.00 B)
+
+
+  Training for up to 200 epochs (batch=64) …
+  Best epoch: 18  (val_loss=0.1870)
+
+  ── LSTM Test-set metrics ──
+    MAE  = 0.3812 deg
+    RMSE = 0.5235 deg
+    R²   = 0.9251
+
+  Generating per-sample LSTM predictions for plots …
+  LSTM full-test metrics (all 627 samples):
+    MAE  = 0.3833   RMSE = 0.5251   R² = 0.9250
+
+  ✓ Saved LSTM model → outputs/lstm_model.keras
+
+========================================================================
+  STEP 4 : MODEL COMPARISON  (PDF Slide 16)
+========================================================================
+
+           Model  MAE_deg  RMSE_deg       R2
+   Random Forest 0.110797  0.162061 0.992860
+LSTM (sequences) 0.381239  0.523540 0.925073
+LSTM (full test) 0.383264  0.525077 0.925047
+
+  ✓ Saved → outputs/model_comparison_metrics.csv
+
+========================================================================
+  STEP 5 : GENERATE PLOTS
+========================================================================
+  ✓ parity_plot.png
+  ✓ feature_importance.png
+  ✓ residual_plots.png
+  ✓ lstm_training_history.png

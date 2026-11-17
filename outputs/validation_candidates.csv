@@ -1,0 +1,6 @@
+Rank,BHF_kN,R_mm,t_mm,Predicted_theta_sb_deg,Min_Norm_Distance_To_Dataset,Notes
+1,8.0,4.0,1.6,5.5828,0.1047,Primary candidate for fresh Abaqus validation simulation
+2,11.5,4.0,1.6,5.6354,0.0394,Alternative high-stiffness / high-BHF condition
+3,8.0,4.4,1.6,5.6451,0.065,Alternative candidate with adjusted tool radius
+4,13.5,4.0,1.6,5.7319,0.0311,Alternative candidate with moderate blank holder force
+5,8.0,4.0,1.56,5.7325,0.0927,Alternative candidate with tighter die radius

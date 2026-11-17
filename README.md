@@ -246,3 +246,4 @@ abaqus cae noGUI=scripts/run_abaqus_validation.py
 3. **Hochreiter, S., & Schmidhuber, J. (1997)**. *Long Short-Term Memory*. Neural Computation, 9(8), 1735–1780.
 4. **Marciniak, Z., Duncan, J. L., & Hu, S. J. (2002)**. *Mechanics of Sheet Metal Forming*. Butterworth-Heinemann.
 5. **Wagoner, R. H., Lim, H., & Lee, M. G. (2013)**. *Advanced sheet forming mechanics: Springback*. International Journal of Plasticity, 45, 3–20.
+

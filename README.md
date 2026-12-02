@@ -178,8 +178,10 @@ Abaqus-ML-Springback-Prediction/
 │   ├── 04_optimize_springback.py           # Surrogate grid optimization (126k points)
 │   ├── 05_validation_and_abaqus.py         # Slide 18 validation table compilation
 │   ├── 06_generate_deliverables.py         # Auto-generates PPTX and DOCX deliverables
+│   ├── predict.py                          # Quick CLI predictor for arbitrary (BHF, R, t)
 │   ├── run_abaqus_validation.py            # Abaqus/Standard parametric automation script
 │   └── app.py                              # Interactive Streamlit web application
+├── launch_dashboard.bat                    # One-click Windows launcher for Streamlit app
 ├── .gitignore                              # Git exclusion rules
 ├── requirements.txt                        # Project dependencies
 └── README.md                               # Project documentation
@@ -229,9 +231,19 @@ python scripts/06_generate_deliverables.py
 
 ### 4. Launch the Interactive Streamlit Web App
 ```bash
-streamlit run scripts/app.py
+python -m streamlit run scripts/app.py
+# Or on Windows, simply double-click: launch_dashboard.bat
 ```
-*The interactive app features real-time $BHF$, $R$, and $t$ sliders, instant dual-model predictions ($\text{RF}$ vs. $\text{LSTM}$), dynamic sensitivity curves, 2D response contours, and direct download buttons for all project deliverables.*
+*The interactive app features both visual sliders and exact numeric inputs for $BHF$, $R$, and $t$, instant dual-model predictions ($\text{RF}$ vs. $\text{LSTM}$), nearest historical Abaqus run lookup, dynamic sensitivity curves, 2D response contours, and direct download buttons for all project deliverables.*
+
+### 5. Quick Terminal Prediction (CLI)
+```bash
+# One-shot prediction for BHF=20 kN, R=6 mm, t=1.2 mm:
+python scripts/predict.py 20 6 1.2
+
+# Or interactive prompt mode:
+python scripts/predict.py
+```
 
 ### 5. Run Abaqus Validation Simulation (on workstation with Abaqus/Standard)
 ```bash

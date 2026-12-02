@@ -96,10 +96,12 @@ def load_auxiliary_data():
     cand_df    = pd.read_csv(OUT_DIR / "validation_candidates.csv")
     s18_df     = pd.read_csv(OUT_DIR / "slide_18_presentation_format.csv")
     s18_all    = pd.read_csv(OUT_DIR / "slide_18_validation_table.csv")
-    return metrics_df, cand_df, s18_df, s18_all
+    clean_df   = pd.read_csv(DATA_DIR / "cleaned_springback.csv",
+                             usecols=["run_id", "set", "BHF_kN", "R_mm", "t_mm", "d_theta_wall_deg"])
+    return metrics_df, cand_df, s18_df, s18_all, clean_df
 
 rf_model, lstm_model, scaler = load_models()
-metrics_df, cand_df, s18_df, s18_all = load_auxiliary_data()
+metrics_df, cand_df, s18_df, s18_all, clean_df = load_auxiliary_data()
 
 # ═══════════════════════════════════════════════════════════════════════
 # 2. Header & Overview
@@ -122,10 +124,17 @@ st.markdown("""
 st.sidebar.markdown("### 🎛️ Process Parameter Controls")
 st.sidebar.markdown("Adjust parameters strictly within the investigated physical bounds:")
 
-# Quick Presets
+# Quick Presets & Input Mode
 preset = st.sidebar.selectbox(
     "Choose a Preset Configuration:",
-    ["Custom Sliders", "★ Candidate #1 (Optimum: 8 kN, 4 mm, 1.6 mm)", "Baseline Condition (26 kN, 8 mm, 1.2 mm)", "Test Case X1715 (11.69 kN, 4.51 mm, 1.58 mm)", "High Springback Case (9 kN, 11 mm, 0.8 mm)"]
+    ["Custom Input", "★ Candidate #1 (Optimum: 8 kN, 4 mm, 1.6 mm)", "Baseline Condition (26 kN, 8 mm, 1.2 mm)", "Test Case X1715 (11.69 kN, 4.51 mm, 1.58 mm)", "High Springback Case (9 kN, 11 mm, 0.8 mm)"]
+)
+
+input_mode = st.sidebar.radio(
+    "Input Method:",
+    ["Sliders (Visual)", "Exact Numbers (Type)"],
+    horizontal=True,
+    help="Use Sliders for smooth exploration, or Exact Numbers to type any decimal value during Q&A."
 )
 
 if preset == "★ Candidate #1 (Optimum: 8 kN, 4 mm, 1.6 mm)":
@@ -139,23 +148,42 @@ elif preset == "High Springback Case (9 kN, 11 mm, 0.8 mm)":
 else:
     init_bhf, init_r, init_t = 25.00, 8.00, 1.200
 
-bhf_val = st.sidebar.slider(
-    "Blank Holder Force (BHF) [kN]",
-    min_value=8.0, max_value=45.0, value=float(init_bhf), step=0.5,
-    help="Restrains sheet flange; introduces radial tension that shifts the neutral axis and reduces residual bending moment."
-)
+if input_mode == "Sliders (Visual)":
+    bhf_val = st.sidebar.slider(
+        "Blank Holder Force (BHF) [kN]",
+        min_value=8.0, max_value=45.0, value=float(init_bhf), step=0.5,
+        help="Restrains sheet flange; introduces radial tension that shifts the neutral axis and reduces residual bending moment."
+    )
 
-r_val = st.sidebar.slider(
-    "Tool Shoulder Radius (R) [mm]",
-    min_value=4.0, max_value=12.0, value=float(init_r), step=0.1,
-    help="Corner radius of punch and die cavity; governs plastic strain localization over the tooling shoulder."
-)
+    r_val = st.sidebar.slider(
+        "Tool Shoulder Radius (R) [mm]",
+        min_value=4.0, max_value=12.0, value=float(init_r), step=0.1,
+        help="Corner radius of punch and die cavity; governs plastic strain localization over the tooling shoulder."
+    )
 
-t_val = st.sidebar.slider(
-    "Sheet Thickness (t) [mm]",
-    min_value=0.80, max_value=1.60, value=float(init_t), step=0.01,
-    help="Sheet blank initial thickness; governs flexural rigidity D ~ t³ and plastic section modulus."
-)
+    t_val = st.sidebar.slider(
+        "Sheet Thickness (t) [mm]",
+        min_value=0.80, max_value=1.60, value=float(init_t), step=0.01,
+        help="Sheet blank initial thickness; governs flexural rigidity D ~ t³ and plastic section modulus."
+    )
+else:
+    bhf_val = st.sidebar.number_input(
+        "Blank Holder Force (BHF) [kN]",
+        min_value=8.0, max_value=45.0, value=float(init_bhf), step=0.1, format="%.2f",
+        help="Range: 8.00 to 45.00 kN"
+    )
+
+    r_val = st.sidebar.number_input(
+        "Tool Shoulder Radius (R) [mm]",
+        min_value=4.0, max_value=12.0, value=float(init_r), step=0.05, format="%.2f",
+        help="Range: 4.00 to 12.00 mm"
+    )
+
+    t_val = st.sidebar.number_input(
+        "Sheet Thickness (t) [mm]",
+        min_value=0.80, max_value=1.60, value=float(init_t), step=0.01, format="%.3f",
+        help="Range: 0.800 to 1.600 mm"
+    )
 
 st.sidebar.markdown("---")
 st.sidebar.markdown("""
@@ -231,6 +259,19 @@ with col4:
         <div style="font-size:0.8rem; color:#6b7280; margin-top:4px;">Based on θ_sb = {pred_rf:.2f}°</div>
     </div>
     """, unsafe_allow_html=True)
+
+# Nearest historical Abaqus simulation lookup
+span = np.array([45.0 - 8.0, 12.0 - 4.0, 1.6 - 0.8])
+diffs = (clean_df[["BHF_kN", "R_mm", "t_mm"]].values - np.array([bhf_val, r_val, t_val])) / span
+dists = np.linalg.norm(diffs, axis=1)
+nearest_idx = int(np.argmin(dists))
+nearest_row = clean_df.iloc[nearest_idx]
+st.info(
+    f"🔎 **Nearest Historical Abaqus Run (`{nearest_row['run_id']}`, Set `{nearest_row['set']}`):** "
+    f"BHF = `{nearest_row['BHF_kN']:.2f}` kN, R = `{nearest_row['R_mm']:.2f}` mm, t = `{nearest_row['t_mm']:.3f}` mm "
+    f"→ Actual Abaqus $\\theta_{{sb}}$ = **`{nearest_row['d_theta_wall_deg']:.4f}°`** "
+    f"(RF diff: `{abs(pred_rf - nearest_row['d_theta_wall_deg']):.4f}°`)"
+)
 
 st.markdown("<br>", unsafe_allow_html=True)
 
